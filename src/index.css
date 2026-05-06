@@ -1,0 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Space+Grotesk:wght@300;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  
+  --color-brand-bg: #0B0B0B;
+  --color-brand-accent: #10B981; /* Emerald Green */
+  --color-brand-accent-glow: rgba(16, 185, 129, 0.2);
+  --color-brand-secondary: #FF5F1F;
+}
+
+@layer base {
+  body {
+    @apply bg-brand-bg text-white font-sans;
+    background: radial-gradient(circle at top right, #1A1A1A, #0B0B0B);
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-white/[0.03] border border-white/[0.08] backdrop-blur-[12px] rounded-2xl;
+  }
+
+  .glow-green {
+    box-shadow: 0 0 20px var(--color-brand-accent-glow);
+  }
+
+  .accent-text {
+    @apply text-brand-accent;
+  }
+
+  .btn-primary {
+    @apply bg-brand-accent text-black font-bold uppercase tracking-wider rounded-lg px-6 py-3 transition-transform duration-200 active:scale-95;
+  }
+
+  .btn-secondary {
+    @apply bg-transparent border border-white/20 text-white px-6 py-2 rounded-lg text-sm transition-colors hover:bg-white/5;
+  }
+
+  .recipe-step {
+    @apply bg-white/[0.05] border-l-2 border-brand-accent p-3 mb-2 rounded-r-lg;
+  }
+
+  .input-field {
+    @apply bg-black/30 border border-white/10 rounded-lg px-4 py-3 w-full text-white outline-none transition-colors focus:border-brand-accent;
+  }
+}
+
+.glow-btn {
+  @apply relative overflow-hidden transition-all duration-300;
+  box-shadow: 0 0 15px var(--color-brand-accent-glow);
+}
+
+.glow-btn:hover {
+  box-shadow: 0 0 30px var(--color-brand-accent);
+  transform: scale(1.02);
+}
+
+.glass-card {
+  @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl;
+}
+
+.neon-text {
+  text-shadow: 0 0 10px var(--color-brand-accent-glow);
+}

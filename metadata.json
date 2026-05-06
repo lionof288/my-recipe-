@@ -1,0 +1,6 @@
+{
+  "name": "Culina AI",
+  "description": "Premium AI-powered recipe generator that turns your kitchen ingredients into gourmet experiences with global flair.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}

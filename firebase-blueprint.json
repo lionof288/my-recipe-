@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "recipe": {
+      "title": "Recipe",
+      "description": "A generated cooking recipe",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "cookingTime": { "type": "string" },
+        "calories": { "type": "string" },
+        "cuisine": { "type": "string" },
+        "ingredients": { "type": "array", "items": { "type": "string" } },
+        "instructions": { "type": "array", "items": { "type": "string" } },
+        "tips": { "type": "array", "items": { "type": "string" } },
+        "variations": { "type": "array", "items": { "type": "string" } },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "cookingTime", "calories", "cuisine", "ingredients", "instructions", "userId", "createdAt"]
+    },
+    "mealPlan": {
+      "title": "Weekly Meal Plan",
+      "description": "A generated weekly meal plan",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "weekStarting": { "type": "string" },
+        "days": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "weekStarting", "days", "createdAt"]
+    }
+  },
+  "firestore": {
+    "recipes": {
+      "schema": "recipe",
+      "description": "Collection of saved recipes"
+    },
+    "mealPlans": {
+      "schema": "mealPlan",
+      "description": "Collection of weekly meal plans"
+    }
+  }
+}
