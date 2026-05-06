@@ -1,11 +1,20 @@
 import { motion, AnimatePresence } from "motion/react";
 import React, { useState } from "react";
-import { CuisineType, DietType, MoodType, OccasionType, ChefPersonalityType } from "../types";
-import { Search, ChefHat, Salad, Flame, ChevronDown, Camera, Mic, MicOff, Smile, Zap, Heart, CloudRain, Star, Leaf, PartyPopper, Wine, Users, Timer, Coffee, Trophy, UserCircle, MessageSquare, Award } from "lucide-react";
+import { SubscriptionTier, CuisineType, DietType, MoodType, OccasionType, ChefPersonalityType } from "../types";
+import { Search, ChefHat, Salad, Flame, ChevronDown, Camera, Mic, MicOff, Smile, Zap, Heart, CloudRain, Star, Leaf, PartyPopper, Wine, Users, Timer, Coffee, Trophy, UserCircle, MessageSquare, Award, Sparkles, Trash2, Clock, ZapOff, Crown } from "lucide-react";
 import FridgeScanner from "./FridgeScanner";
 
 interface Props {
-  onGenerate: (ingredients: string, cuisine: CuisineType, diet: DietType, mood: MoodType, occasion: OccasionType, personality: ChefPersonalityType, isChallenge: boolean) => void;
+  onGenerate: (
+    ingredients: string, 
+    cuisine: CuisineType, 
+    diet: DietType, 
+    mood: MoodType, 
+    occasion: OccasionType, 
+    personality: ChefPersonalityType, 
+    isChallenge: boolean,
+    isWasteReduction: boolean
+  ) => void;
   isGenerating: boolean;
 }
 
@@ -24,12 +33,20 @@ export default function RecipeInput({ onGenerate, isGenerating }: Props) {
   const [occasion, setOccasion] = useState<OccasionType>("Casual");
   const [personality, setPersonality] = useState<ChefPersonalityType>("Friendly Guide");
   const [isChallenge, setIsChallenge] = useState(false);
+  const [isWasteReduction, setIsWasteReduction] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
 
   const recognitionRef = React.useRef<any>(null);
 
+  const [timeContext, setTimeContext] = useState<{ label: string; icon: any }>({ label: "Ready to cook?", icon: ChefHat });
+
   React.useEffect(() => {
+    const hour = new Date().getHours();
+    if (hour < 11) setTimeContext({ label: "Morning Breakfast?", icon: Coffee });
+    else if (hour < 16) setTimeContext({ label: "Quick Lunch?", icon: Timer });
+    else if (hour < 21) setTimeContext({ label: "Dinner Plans?", icon: Flame });
+    else setTimeContext({ label: "Midnight Snack?", icon: Star });
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       recognitionRef.current = new SpeechRecognition();
@@ -69,11 +86,46 @@ export default function RecipeInput({ onGenerate, isGenerating }: Props) {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (ingredients.trim()) {
-      onGenerate(ingredients, cuisine, diet, mood, occasion, personality, isChallenge);
+      onGenerate(ingredients, cuisine, diet, mood, occasion, personality, isChallenge, isWasteReduction);
     }
+  };
+
+  const handleJustDecide = () => {
+    // Pick random values to overcome decision fatigue
+    const cuisines: CuisineType[] = ["Italian", "Japanese", "Mexican", "Indian", "French", "Chinese", "Mediterranean", "Thai", "Pakistani"];
+    const diets: DietType[] = ["Normal", "Vegan", "Vegetarian", "High-Protein", "Keto"];
+    const moods: MoodType[] = ["Energetic", "Comfort", "Light", "Celebratory", "Normal"];
+    
+    // Random ingredients if empty
+    const staples = [
+      "Chicken, Garlic, Tomato, Pasta",
+      "Salmon, Asparagus, Lemon, Rice",
+      "Beef, Broccoli, Soy Sauce, Ginger",
+      "Tofu, Spinach, Coconut Milk, Curry Powder",
+      "Eggs, Cheese, Bell Peppers, Mushrooms",
+      "Chickpeas, Cucumber, Olive Oil, Feta",
+      "Prawns, Chili, Lime, Cilantro",
+      "Lentils, Carrots, Onion, Cumin"
+    ];
+
+    const randomCuisine = cuisines[Math.floor(Math.random() * cuisines.length)];
+    const randomDiet = diets[Math.floor(Math.random() * diets.length)];
+    const randomMood = moods[Math.floor(Math.random() * moods.length)];
+    const randomIngredients = ingredients.trim() || staples[Math.floor(Math.random() * staples.length)];
+    
+    // Update local state for visual feedback
+    if (!ingredients.trim()) {
+      setIngredients(randomIngredients);
+    }
+    setCuisine(randomCuisine);
+    setDiet(randomDiet);
+    setMood(randomMood);
+    
+    // Trigger generation
+    onGenerate(randomIngredients, randomCuisine, randomDiet, randomMood, occasion, personality, isChallenge, isWasteReduction);
   };
 
   const handleDetectedIngredients = (detected: string[]) => {
@@ -86,8 +138,29 @@ export default function RecipeInput({ onGenerate, isGenerating }: Props) {
   return (
     <section id="generate" className="py-24 max-w-4xl mx-auto px-6">
       <div className="text-center mb-16">
+        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 mb-6 text-brand-accent">
+          <timeContext.icon className="w-4 h-4" />
+          <span className="text-[11px] font-black uppercase tracking-widest">{timeContext.label}</span>
+        </div>
         <h2 className="text-4xl md:text-5xl font-display font-bold mb-4">What's In Your Kitchen?</h2>
         <p className="text-white/40">Enter your ingredients or use the scanner to detect them automatically.</p>
+      </div>
+
+      <div className="max-w-2xl mx-auto mb-12 flex justify-center">
+        <button
+          onClick={handleJustDecide}
+          disabled={isGenerating}
+          className="group flex items-center gap-4 px-8 py-5 rounded-[24px] bg-white/5 border border-white/5 hover:bg-brand-accent hover:border-brand-accent transition-all active:scale-95 disabled:opacity-30"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-brand-accent/20 flex items-center justify-center group-hover:bg-black/20 transition-colors">
+            <ZapOff className="w-6 h-6 text-brand-accent group-hover:text-black" />
+          </div>
+          <div className="text-left">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand-accent group-hover:text-black">Decision Fatigue?</p>
+            <p className="text-sm font-bold text-white group-hover:text-black">Just Decide for Me</p>
+          </div>
+          <Sparkles className="w-5 h-5 ml-4 opacity-40 group-hover:opacity-100 transition-opacity" />
+        </button>
       </div>
 
       <motion.form 
@@ -109,7 +182,7 @@ export default function RecipeInput({ onGenerate, isGenerating }: Props) {
                 className={`text-[11px] font-bold uppercase tracking-widest transition-colors flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${
                   isListening 
                     ? "bg-red-500/20 border-red-500/40 text-red-400" 
-                    : "bg-brand-accent/10 border-brand-accent/20 text-brand-accent hover:text-white"
+                    : "bg-brand-accent/10 border-brand-accent text-brand-accent hover:text-white"
                 }`}
                 title={isListening ? "Stop Listening" : "Voice Input"}
               >
@@ -144,8 +217,10 @@ export default function RecipeInput({ onGenerate, isGenerating }: Props) {
                 onChange={(e) => setCuisine(e.target.value as CuisineType)}
                 className="input-field appearance-none cursor-pointer pr-10 text-sm"
               >
-                {["Italian", "Japanese", "Mexican", "Indian", "French", "Chinese", "Thai", "Pakistani", "Turkish", "Mediterranean", "American"].map(c => (
-                  <option key={c} value={c} className="bg-brand-bg">{c}</option>
+                {["Italian", "Mexican", "American", "Chinese", "Japanese", "Indian", "French", "Thai", "Pakistani", "Turkish", "Mediterranean"].map(c => (
+                  <option key={c} value={c} className="bg-brand-bg">
+                    {c}
+                  </option>
                 ))}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-40">
@@ -272,44 +347,75 @@ export default function RecipeInput({ onGenerate, isGenerating }: Props) {
           </div>
         </div>
 
-        {/* Challenge Mode Toggle */}
-        <div 
-          onClick={() => setIsChallenge(!isChallenge)}
-          className={`p-6 rounded-2xl border cursor-pointer transition-all flex items-center justify-between group ${
-            isChallenge 
-              ? "bg-yellow-500/10 border-yellow-500/30 ring-1 ring-yellow-500/20" 
-              : "bg-white/5 border-white/5 hover:bg-white/10"
-          }`}
-        >
-          <div className="flex items-center gap-5">
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${isChallenge ? "bg-yellow-500 text-black shadow-lg shadow-yellow-500/40" : "bg-white/5 text-white/40"}`}>
-              <Trophy className="w-6 h-6" />
+        {/* Toggles Row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Challenge Mode Toggle */}
+          <div 
+            onClick={() => setIsChallenge(!isChallenge)}
+            className={`p-6 rounded-2xl border cursor-pointer transition-all flex items-center justify-between group ${
+              isChallenge 
+                ? "bg-yellow-500/10 border-yellow-500/30 ring-1 ring-yellow-500/20" 
+                : "bg-white/5 border-white/5 hover:bg-white/10"
+            }`}
+          >
+            <div className="flex items-center gap-4">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${isChallenge ? "bg-yellow-500 text-black shadow-lg shadow-yellow-500/40" : "bg-white/5 text-white/40"}`}>
+                <Trophy className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className={`text-[11px] font-black uppercase tracking-widest ${isChallenge ? "text-yellow-500" : "text-white/90"}`}>Challenge Mode</h4>
+                <p className="text-[9px] text-white/40 mt-0.5">3 main ingredients only</p>
+              </div>
             </div>
-            <div>
-              <h4 className={`text-sm font-bold uppercase tracking-widest ${isChallenge ? "text-yellow-500" : "text-white/90"}`}>Challenge Mode</h4>
-              <p className="text-xs text-white/40 mt-1">Make a dish using only 3 primary ingredients</p>
+            <div className={`w-10 h-6 rounded-full p-1 transition-colors ${isChallenge ? "bg-yellow-500" : "bg-white/10"}`}>
+              <motion.div 
+                animate={{ x: isChallenge ? 16 : 0 }}
+                className="w-4 h-4 rounded-full bg-white shadow-md"
+              />
             </div>
           </div>
-          <div className={`w-14 h-8 rounded-full p-1 transition-colors ${isChallenge ? "bg-yellow-500" : "bg-white/10"}`}>
-            <motion.div 
-              animate={{ x: isChallenge ? 24 : 0 }}
-              className="w-6 h-6 rounded-full bg-white shadow-md"
-            />
+
+          {/* Anti-Waste AI Toggle */}
+          <div 
+            onClick={() => setIsWasteReduction(!isWasteReduction)}
+            className={`p-6 rounded-2xl border cursor-pointer transition-all flex items-center justify-between group ${
+              isWasteReduction 
+                ? "bg-green-500/10 border-green-500/30 ring-1 ring-green-500/20" 
+                : "bg-white/5 border-white/5 hover:bg-white/10"
+            }`}
+          >
+            <div className="flex items-center gap-4">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${isWasteReduction ? "bg-green-500 text-black shadow-lg shadow-green-500/40" : "bg-white/5 text-white/40"}`}>
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className={`text-[11px] font-black uppercase tracking-widest ${isWasteReduction ? "text-green-500" : "text-white/90"}`}>Anti-Waste AI</h4>
+                <p className="text-[9px] text-white/40 mt-0.5">Use expiring items first</p>
+              </div>
+            </div>
+            <div className={`w-10 h-6 rounded-full p-1 transition-colors ${isWasteReduction ? "bg-green-500" : "bg-white/10"}`}>
+              <motion.div 
+                animate={{ x: isWasteReduction ? 16 : 0 }}
+                className="w-4 h-4 rounded-full bg-white shadow-md"
+              />
+            </div>
           </div>
         </div>
 
         <motion.button
           type="submit"
-          disabled={isGenerating || !ingredients.trim()}
+          disabled={isGenerating}
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
-          className={`btn-primary glow-green w-full flex items-center justify-center gap-3 ${
-            isGenerating ? "opacity-50 cursor-wait" : ""
+          className={`btn-primary glow-accent w-full flex items-center justify-center gap-3 ${
+            isGenerating ? "opacity-50 cursor-not-allowed" : ""
           }`}
         >
           {isGenerating ? "AI is Thinking..." : "Generate Smart Recipe"}
         </motion.button>
-        <p className="text-[10px] text-[#4B5563] text-center italic">AI is analyzing your ingredients...</p>
+        <div className="flex items-center justify-between px-4">
+          <p className="text-[10px] text-[#4B5563] italic">AI is analyzing your ingredients...</p>
+        </div>
       </motion.form>
 
       <AnimatePresence>

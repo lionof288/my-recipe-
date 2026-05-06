@@ -1,39 +1,58 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 0. Default Deny
     match /{document=**} {
       allow read, write: if false;
     }
 
+    // 3. Path Variable Hardening & Primitives
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
     function isSignedIn() {
       return request.auth != null;
     }
-
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
 
+    // 2. Validation Blueprints
     function isValidRecipe(data) {
-      return data.name is string && data.name.size() < 200 &&
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 500 &&
              data.userId == request.auth.uid &&
-             data.createdAt == request.time;
+             data.createdAt == request.time &&
+             data.cookingTime is string && data.cookingTime.size() <= 100 &&
+             data.calories is string && data.calories.size() <= 50 &&
+             data.ingredients is list && data.ingredients.size() <= 100 &&
+             data.instructions is list && data.instructions.size() <= 50 &&
+             data.tips is list && data.tips.size() <= 10;
     }
 
     function isValidMealPlan(data) {
-      return data.name is string && data.name.size() < 200 &&
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 500 &&
              data.userId == request.auth.uid &&
-             data.createdAt == request.time;
+             data.createdAt == request.time &&
+             data.weekStarting is string &&
+             data.days is list && data.days.size() == 7;
     }
 
+    // 8. Secure List Queries
     match /recipes/{recipeId} {
       allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && isValidRecipe(request.resource.data);
+      allow create: if isSignedIn() && isValidRecipe(incoming());
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
     match /mealPlans/{planId} {
       allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && isValidMealPlan(request.resource.data);
+      allow create: if isSignedIn() && isValidMealPlan(incoming());
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
   }

@@ -6,15 +6,15 @@
   --font-display: "Space Grotesk", sans-serif;
   
   --color-brand-bg: #0B0B0B;
-  --color-brand-accent: #10B981; /* Emerald Green */
-  --color-brand-accent-glow: rgba(16, 185, 129, 0.2);
-  --color-brand-secondary: #FF5F1F;
+  --color-brand-accent: #FF2D85; /* Vibrant Pink */
+  --color-brand-accent-glow: rgba(255, 45, 133, 0.2);
+  --color-brand-secondary: #FF85B3;
 }
 
 @layer base {
   body {
     @apply bg-brand-bg text-white font-sans;
-    background: radial-gradient(circle at top right, #1A1A1A, #0B0B0B);
+    background: radial-gradient(circle at top right, #1A0B12, #0B0B0B);
   }
 }
 
@@ -23,7 +23,7 @@
     @apply bg-white/[0.03] border border-white/[0.08] backdrop-blur-[12px] rounded-2xl;
   }
 
-  .glow-green {
+  .glow-accent {
     box-shadow: 0 0 20px var(--color-brand-accent-glow);
   }
 

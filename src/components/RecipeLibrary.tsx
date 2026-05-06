@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { collection, query, where, orderBy, getDocs, deleteDoc, doc } from "firebase/firestore";
+import { collection, query, where, orderBy, getDocs, deleteDoc, doc, onSnapshot } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { Recipe } from "../types";
-import { ChefHat, Clock, Flame, Trash2, ExternalLink, Loader2, Bookmark } from "lucide-react";
+import { ChefHat, Clock, Flame, Trash2, ExternalLink, Loader2, Bookmark, AlertCircle } from "lucide-react";
 import { handleFirestoreError, OperationType } from "../lib/firestoreUtils";
 
 interface Props {
@@ -17,36 +17,52 @@ export default function RecipeLibrary({ onCookAgain }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchRecipes = async () => {
-    if (!user) return;
+  useEffect(() => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     const path = "recipes";
-    try {
-      const q = query(
-        collection(db, path),
-        where("userId", "==", user.uid),
-        orderBy("createdAt", "desc")
-      );
-      const snapshot = await getDocs(q);
+    const q = query(
+      collection(db, path),
+      where("userId", "==", user.uid),
+      orderBy("createdAt", "desc")
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
       const fetchedRecipes = snapshot.docs.map(doc => ({
         ...(doc.data() as Recipe),
         id: doc.id
       }));
       setRecipes(fetchedRecipes);
-    } catch (err) {
+      setLoading(false);
+      setError(null);
+    }, (err) => {
       console.error("Error fetching recipes:", err);
-      setError("Could not load your recipe library.");
-    } finally {
-      setLoading(false);
-    }
-  };
+      // If index is missing, try a simpler query without order
+      if (err.message.includes("index")) {
+        const simpleQ = query(
+          collection(db, path),
+          where("userId", "==", user.uid)
+        );
+        onSnapshot(simpleQ, (snapshot) => {
+          const fetchedRecipes = snapshot.docs.map(doc => ({
+            ...(doc.data() as Recipe),
+            id: doc.id
+          }));
+          setRecipes(fetchedRecipes);
+          setLoading(false);
+          setError(null);
+        });
+      } else {
+        setError("Could not load your recipe library.");
+        setLoading(false);
+      }
+    });
 
-  useEffect(() => {
-    if (user) {
-      fetchRecipes();
-    } else {
-      setLoading(false);
-    }
+    return () => unsubscribe();
   }, [user]);
 
   const handleDelete = async (e: React.MouseEvent, recipeId: string) => {
@@ -55,7 +71,6 @@ export default function RecipeLibrary({ onCookAgain }: Props) {
 
     try {
       await deleteDoc(doc(db, "recipes", recipeId));
-      setRecipes(prev => prev.filter(r => r.id !== recipeId));
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `recipes/${recipeId}`);
     }
@@ -77,6 +92,16 @@ export default function RecipeLibrary({ onCookAgain }: Props) {
       <div className="flex flex-col items-center justify-center py-24">
         <Loader2 className="w-8 h-8 text-brand-accent animate-spin mb-4" />
         <p className="text-white/40 text-sm font-bold uppercase tracking-widest">Opening your vault...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-24 glass border-red-500/20">
+        <AlertCircle className="w-12 h-12 text-red-500/20 mx-auto mb-6" />
+        <h3 className="text-2xl font-display font-bold mb-2">Access Denied</h3>
+        <p className="text-white/40">{error}</p>
       </div>
     );
   }

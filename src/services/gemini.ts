@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { Recipe, CuisineType, DietType } from "../types";
+import { Recipe, CuisineType, DietType, TasteDNA } from "../types";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
@@ -10,28 +10,48 @@ export async function generateRecipe(
   mood: string = "Normal",
   occasion: string = "Casual",
   personality: string = "Friendly Guide",
-  isChallenge: boolean = false
+  isChallenge: boolean = false,
+  isWasteReduction: boolean = false,
+  tasteDNA?: TasteDNA,
+  isRemix: boolean = false,
+  remixBaseContent?: string
 ): Promise<Recipe> {
   const personalityInstruction = 
     personality === 'Strict Chef' ? "You are a demanding, world-class executive chef. You value precision, traditional techniques, and perfection. Your tips should be authoritative and your tone serious." :
     personality === 'Funny Chef' ? "You are a hilarious, witty chef who loves food puns and kitchen jokes. Your instructions should be entertaining but still medically sound and delicious." :
     "You are a warm, encouraging, and friendly home-cooking guide. You make fine dining feel accessible and celebrate small wins.";
 
-  const prompt = `Generate a detailed recipe based on the following:
+  let prompt = `Generate a detailed recipe based on the following:
   Ingredients: ${ingredients}
   Cuisine: ${cuisine}
   Diet: ${diet}
   Mood/Context: ${mood}
   Occasion: ${occasion}
-  Challenge Mode: ${isChallenge ? "MANDATORY: Use ONLY the primary ingredients listed if possible, or at least minimize extra ingredients to exactly 3 main items." : "Standard Gourmet"}
+  Waste Reduction Mode: ${isWasteReduction ? "MANDATORY: Prioritize using ingredients that might be close to expiring. Create a dish that uses as much of the provided ingredients as possible to minimize food waste." : "Standard"}
+  Challenge Mode: ${isChallenge ? "MANDATORY: Use ONLY the primary ingredients listed if possible, or at least minimize extra ingredients to exactly 3 main items. Be extremely creative with constraints." : "Standard Gourmet"}`;
 
+  if (tasteDNA) {
+    prompt += `
+  Taste Preferences (Taste DNA):
+  - Spice Level: ${tasteDNA.spiceLevel}/5 (Adjust capsaicin and heat accordingly)
+  - Sweetness: ${tasteDNA.sweetness}/5 (Adjust sugar and sweet elements accordingly)
+  - Disliked Ingredients: ${tasteDNA.dislikedIngredients.join(", ")} (DO NOT USE THESE)`;
+  }
+
+  if (isRemix && remixBaseContent) {
+    prompt += `
+  REMIX MODE: This is a remix of an existing recipe. Either evolve the base recipe with the new ingredients and cuisine, or merge two distinct styles (e.g. Pizza + Biryani).
+  Base Recipe/Context: ${remixBaseContent}`;
+  }
+
+  prompt += `
   Return a high-end gourmet version of a recipe. Include a field 'imagePrompt' which is a 50-word photorealistic description of the final plated dish at a high-end restaurant, including lighting and background.`;
 
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
     contents: prompt,
     config: {
-      systemInstruction: `${personalityInstruction} You create beautiful, precise, and delicious recipes. Provide creative variations. Always return the recipe in JSON format.`,
+      systemInstruction: `${personalityInstruction} You create beautiful, precise, and delicious recipes. Provide creative variations and always include at least 3-5 helpful pro-level cooking tips to elevate the dish. Always return the recipe in JSON format.`,
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,
@@ -68,7 +88,7 @@ export async function generateRecipe(
             required: ["protein", "carbs", "fat", "fiber"]
           }
         },
-        required: ["name", "cookingTime", "calories", "cuisine", "ingredients", "instructions", "nutrition", "imagePrompt"]
+        required: ["name", "cookingTime", "calories", "cuisine", "ingredients", "instructions", "nutrition", "imagePrompt", "tips"]
       }
     }
   });

@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "motion/react";
-import { Recipe } from "../types";
-import { Clock, Flame, Globe, CheckCircle2, ChevronRight, Info, ChefHat, Salad, Heart, Check, Activity, Play, Share2, Download, Instagram, Twitter, MessageCircle, X } from "lucide-react";
+import { SubscriptionTier, Recipe } from "../types";
+import { Clock, Flame, Globe, CheckCircle2, ChevronRight, Info, ChefHat, Salad, Heart, Check, Activity, Play, Share2, Download, Instagram, Twitter, MessageCircle, X, RefreshCcw, HelpCircle, Sparkles, Star, Crown } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { db } from "../lib/firebase";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
@@ -11,15 +11,20 @@ import CookingMode from "./CookingMode";
 
 interface Props {
   recipe: Recipe;
+  onRemix?: (recipe: Recipe) => void;
+  favoritesCount?: number;
+  onSaveSuccess?: () => void;
 }
 
-export default function RecipeResult({ recipe }: Props) {
+export default function RecipeResult({ recipe, onRemix, favoritesCount = 0, onSaveSuccess }: Props) {
   const { user, login } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isCooking, setIsCooking] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+
+  const [error, setError] = useState<string | null>(null);
 
   const handleSave = async () => {
     if (!user) {
@@ -28,6 +33,7 @@ export default function RecipeResult({ recipe }: Props) {
     }
 
     setIsSaving(true);
+    setError(null);
     const path = "recipes";
     try {
       await addDoc(collection(db, path), {
@@ -36,8 +42,11 @@ export default function RecipeResult({ recipe }: Props) {
         createdAt: serverTimestamp(),
       });
       setIsSaved(true);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, path);
+      if (onSaveSuccess) onSaveSuccess();
+    } catch (err) {
+      console.error("Save error:", err);
+      setError("Failed to save recipe. Please try again.");
+      handleFirestoreError(err, OperationType.WRITE, path);
     } finally {
       setIsSaving(false);
     }
@@ -172,14 +181,31 @@ export default function RecipeResult({ recipe }: Props) {
             </button>
           </div>
 
+          <AnimatePresence>
+            {error && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="absolute top-24 right-8 bg-red-500/90 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-widest px-4 py-2 rounded-lg border border-red-400/20 z-20"
+              >
+                {error}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <div className="absolute bottom-8 left-8 right-8">
              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/20 border border-brand-accent/30 text-brand-accent text-[10px] font-black uppercase tracking-widest mb-4">
                 <ChefHat className="w-3 h-3" /> Gourmet Masterpiece
              </div>
              <h2 className="text-4xl md:text-6xl font-display font-bold text-white mb-2 leading-tight">{recipe.name}</h2>
-             <div className="flex items-center gap-6 mt-4">
+             <div className="flex flex-wrap items-center gap-6 mt-4">
                 <div className="flex items-center gap-2 text-white/40 font-bold uppercase tracking-widest text-[11px]">
                   <Globe className="w-4 h-4 text-brand-secondary" /> {recipe.cuisine}
+                </div>
+                <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/10 border border-brand-accent/20">
+                   <Sparkles className="w-3 h-3 text-brand-accent" />
+                   <span className="text-[9px] font-black uppercase tracking-widest text-brand-accent">98% Taste Match</span>
                 </div>
                 <button 
                    onClick={() => setIsCooking(true)}
@@ -187,11 +213,33 @@ export default function RecipeResult({ recipe }: Props) {
                 >
                    <Play className="w-4 h-4 fill-brand-accent" /> Start Cooking
                 </button>
+
+                {onRemix && (
+                  <button 
+                    onClick={() => onRemix(recipe)}
+                    className="flex items-center gap-2 text-brand-secondary font-black uppercase tracking-widest text-[11px] group ml-4 pl-4 border-l border-white/10 hover:text-white transition-colors"
+                  >
+                    <RefreshCcw className="w-3.5 h-3.5 group-hover:rotate-180 transition-transform duration-500" /> AI Remix
+                  </button>
+                )}
              </div>
           </div>
         </div>
 
         <div className="p-8 md:p-12">
+          {onRemix && (
+            <div className="mb-12 p-1 rounded-2xl bg-white/5 border border-white/10 flex items-center">
+              <div className="flex-1 px-6">
+                <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Love this base but want a twist?</p>
+              </div>
+              <button 
+                onClick={() => onRemix(recipe)}
+                className="px-8 py-4 rounded-xl bg-brand-secondary text-black text-[10px] font-black uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 shadow-lg shadow-brand-secondary/10"
+              >
+                <RefreshCcw className="w-4 h-4" /> Start AI Remix
+              </button>
+            </div>
+          )}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
             <div className="lg:col-span-12">
               <div className="grid grid-cols-3 gap-8 py-8 mb-12 border-y border-white/5">
@@ -288,10 +336,11 @@ export default function RecipeResult({ recipe }: Props) {
 
             {/* Nutrition Breakdown */}
             {recipe.nutrition && (
-              <div className="pt-12 border-t border-white/5">
+              <div className="pt-12 border-t border-white/5 relative">
                 <h4 className="text-[11px] font-bold uppercase tracking-widest text-white/40 mb-8 flex items-center gap-2">
                   <Activity className="w-4 h-4 text-brand-accent" /> Nutrition Breakdown (grams)
                 </h4>
+                
                 <div className="flex flex-col md:flex-row items-center gap-12">
                   <div className="h-64 w-full md:w-64">
                     <ResponsiveContainer width="100%" height="100%">

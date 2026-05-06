@@ -33,6 +33,8 @@ export default function MealPlanner() {
     }
   };
 
+  const [error, setError] = useState<string | null>(null);
+
   const handleSave = async () => {
     if (!user) {
       login();
@@ -41,6 +43,7 @@ export default function MealPlanner() {
     if (!mealPlan) return;
 
     setIsSaving(true);
+    setError(null);
     const path = "mealPlans";
     try {
       await addDoc(collection(db, path), {
@@ -49,8 +52,10 @@ export default function MealPlanner() {
         createdAt: serverTimestamp(),
       });
       setIsSaved(true);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, path);
+    } catch (err) {
+      console.error("Meal plan save error:", err);
+      setError("Failed to save meal plan.");
+      handleFirestoreError(err, OperationType.WRITE, path);
     } finally {
       setIsSaving(false);
     }
@@ -103,7 +108,7 @@ export default function MealPlanner() {
 
         <button 
           disabled={isGenerating}
-          className="btn-primary w-full glow-green py-4 font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2"
+          className="btn-primary w-full glow-accent py-4 font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2"
         >
           {isGenerating ? (
             <>
@@ -139,6 +144,16 @@ export default function MealPlanner() {
                 {isSaved ? "Saved to Library" : isSaving ? "Saving..." : <><Save className="w-4 h-4" /> Save Plan</>}
               </button>
             </div>
+            
+            {error && (
+              <motion.div 
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="text-right text-red-400 text-[10px] font-bold uppercase tracking-widest mt-2"
+              >
+                {error}
+              </motion.div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {mealPlan.days.map((day, idx) => (

@@ -4,10 +4,20 @@ import { Sparkles, Globe } from "lucide-react";
 export default function Hero() {
   return (
     <section className="relative min-h-screen pt-32 pb-20 overflow-hidden flex flex-col items-center justify-center">
-      {/* Background Effects */}
-      <div className="absolute inset-0 z-0">
-        <div className="absolute top-1/4 -left-1/4 w-1/2 h-1/2 bg-brand-accent/10 blur-[120px] rounded-full" />
-        <div className="absolute bottom-1/4 -right-1/4 w-1/2 h-1/2 bg-brand-secondary/10 blur-[120px] rounded-full" />
+      {/* Background Video & Effects */}
+      <div className="absolute inset-0 z-0 overflow-hidden">
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover opacity-40 scale-110"
+        >
+          <source src="https://assets.mixkit.co/videos/preview/mixkit-frying-vegetables-in-a-pan-4340-large.mp4" type="video/mp4" />
+        </video>
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-bg via-brand-bg/80 to-brand-bg z-10" />
+        <div className="absolute top-1/4 -left-1/4 w-1/2 h-1/2 bg-brand-accent/10 blur-[120px] rounded-full z-20" />
+        <div className="absolute bottom-1/4 -right-1/4 w-1/2 h-1/2 bg-brand-secondary/10 blur-[120px] rounded-full z-20" />
       </div>
 
       <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
@@ -31,7 +41,7 @@ export default function Hero() {
                 href="#generate"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="btn-primary glow-green flex items-center gap-2 group"
+                className="btn-primary glow-accent flex items-center gap-2 group"
               >
                 Generate Recipe
                 <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />

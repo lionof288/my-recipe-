@@ -123,7 +123,7 @@ export default function FridgeScanner({ onDetected, onClose }: Props) {
                 <button 
                   onClick={handleScan}
                   disabled={isScanning}
-                  className="btn-primary flex-1 glow-green flex items-center justify-center gap-2"
+                  className="btn-primary flex-1 glow-accent flex items-center justify-center gap-2"
                 >
                   {isScanning ? "Scanning..." : (
                     <>

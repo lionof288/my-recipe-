@@ -16,7 +16,7 @@
         "userId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["name", "cookingTime", "calories", "cuisine", "ingredients", "instructions", "userId", "createdAt"]
+      "required": ["name", "cookingTime", "calories", "cuisine", "ingredients", "instructions", "tips", "userId", "createdAt"]
     },
     "mealPlan": {
       "title": "Weekly Meal Plan",

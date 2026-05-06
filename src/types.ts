@@ -50,6 +50,15 @@ export type OccasionType =
 export type ChefPersonalityType = 
   | 'Strict Chef' | 'Friendly Guide' | 'Funny Chef';
 
+export interface TasteDNA {
+  spiceLevel: number; // 1-5
+  sweetness: number; // 1-5
+  favoriteCuisines: CuisineType[];
+  dislikedIngredients: string[];
+}
+
+export type SubscriptionTier = 'Free' | 'BasicPro' | 'PremiumPro' | 'EliteChef';
+
 export interface AppState {
   ingredients: string;
   cuisine: CuisineType;
@@ -58,7 +67,36 @@ export interface AppState {
   occasion: OccasionType;
   personality: ChefPersonalityType;
   isChallengeMode: boolean;
+  isWasteReduction: boolean;
+  isRemixMode: boolean;
+  remixBaseRecipe?: Recipe;
   isGenerating: boolean;
   generatedRecipe: Recipe | null;
   error: string | null;
+  tasteDNA: TasteDNA;
+  subscriptionTier: SubscriptionTier;
+  generationsRemaining: number;
+  favoritesCount: number;
+  purchasedPacks: string[]; // IDs of purchased packs
+}
+
+export interface RecipePack {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  image: string;
+  recipeCount: number;
+  tag: string;
+}
+
+export interface CookingBundle {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  image: string;
+  includes: string[]; // List of feature names or pack names
+  tierGranted: SubscriptionTier;
+  packIdsGranted: string[];
 }
